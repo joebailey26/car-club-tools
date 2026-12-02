@@ -112,7 +112,16 @@ export function parseCard(card: RawCard): ParsedCard | null {
   let mileage: number | null = null;
   const rest: string[] = [];
   let sawPrice = false;
+  let justSawPrice = false;
   for (const l of lines) {
+    // Some cards put the struck-through original price on its own line straight after the current one.
+    if (justSawPrice && PRICE_LINE.test(l)) {
+      justSawPrice = false;
+      const prev = parsePrices(l).amounts[0];
+      if (prev !== undefined && pricePence !== null && prev > pricePence && shownPreviousPence === null) shownPreviousPence = prev;
+      continue;
+    }
+    justSawPrice = false;
     if (!sawPrice && PRICE_LINE.test(l)) {
       sawPrice = true;
       const p = parsePrices(l);
@@ -121,6 +130,7 @@ export function parseCard(card: RawCard): ParsedCard | null {
       // Marketplace shows a reduced price followed by the struck-through original.
       const prev = p.amounts[1];
       if (prev !== undefined && pricePence !== null && prev > pricePence) shownPreviousPence = prev;
+      justSawPrice = true;
       continue;
     }
     if (mileage === null) {

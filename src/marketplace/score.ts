@@ -19,6 +19,9 @@ export const ScoringSchema = z.object({
   urgentMaxPricePence: z.number().int().min(0),
   /** A desirable car at or under this price is always urgent (the "£750 MX-5" guarantee). */
   desirableAlwaysUrgentPence: z.number().int().min(0),
+  /** Asking prices at or below this (pence), or in `placeholderPrices`, are treated as possible placeholders ("£1", "£123"): review, never urgent. */
+  placeholderUnderPence: z.number().int().min(0),
+  placeholderPrices: z.array(z.number().int().min(0)).max(50),
   price: z.object({
     strongUnderPence: z.number().int(),
     strongBonus: z.number().int(),
@@ -52,12 +55,14 @@ export const ScoringSchema = z.object({
 export type Scoring = z.infer<typeof ScoringSchema>;
 
 export const DEFAULT_SCORING: Scoring = {
-  version: 'rules-2026-11-25.1',
+  version: 'rules-2026-12-02.1',
   // Permissive on purpose: early tuning favours not missing a bargain over fewer emails.
   urgentThreshold: 45,
   reviewThreshold: 5,
   urgentMaxPricePence: 150_000,
   desirableAlwaysUrgentPence: 100_000,
+  placeholderUnderPence: 12_500,
+  placeholderPrices: [123_400, 99_999, 111_100, 999_900, 1_234_500],
   price: {
     strongUnderPence: 50_000,
     strongBonus: 30,
@@ -170,9 +175,13 @@ export function scoreListing(input: ScoreInput, cfg: Scoring = DEFAULT_SCORING):
 
   // Price
   const p = input.pricePence;
+  const placeholder = p !== null && (p <= cfg.placeholderUnderPence || cfg.placeholderPrices.includes(p));
   if (p === null) {
     uncertain = true;
     reasons.push('price not shown: review');
+  } else if (placeholder) {
+    uncertain = true;
+    reasons.push(`asking ${gbp(p)}: possible placeholder price, real price unknown: review`);
   } else if (p < cfg.price.strongUnderPence) add(cfg.price.strongBonus, `asking ${gbp(p)} (under ${gbp(cfg.price.strongUnderPence)})`);
   else if (p <= cfg.price.goodUnderPence) add(cfg.price.goodBonus, `asking ${gbp(p)} (${gbp(cfg.price.strongUnderPence)}–${gbp(cfg.price.goodUnderPence)})`);
   else if (p <= cfg.price.stretchUnderPence) add(cfg.price.stretchBonus, `asking ${gbp(p)}: only if unusually desirable`);
@@ -229,10 +238,10 @@ export function scoreListing(input: ScoreInput, cfg: Scoring = DEFAULT_SCORING):
   // Routing. Desirable + cheap is always urgent unless clearly too far or not a car.
   const tooFar = d !== null && d > cfg.distance.farMiles;
   let route: Route;
-  if (desirable.length && p !== null && p <= cfg.desirableAlwaysUrgentPence && !tooFar && !notCar.length) {
+  if (desirable.length && p !== null && !placeholder && p <= cfg.desirableAlwaysUrgentPence && !tooFar && !notCar.length) {
     route = 'urgent';
     if (score < cfg.urgentThreshold) reasons.push('urgent: desirable car under the always-alert price');
-  } else if (score >= cfg.urgentThreshold && p !== null && p <= cfg.urgentMaxPricePence) {
+  } else if (score >= cfg.urgentThreshold && p !== null && !placeholder && p <= cfg.urgentMaxPricePence) {
     route = 'urgent';
   } else if (score >= cfg.reviewThreshold || (uncertain && !notCar.length && !tooFar)) {
     route = 'review';

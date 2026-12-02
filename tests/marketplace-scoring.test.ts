@@ -29,6 +29,13 @@ describe('historical cases (agreed design)', () => {
     expect(r.route).toBe('urgent');
     expect(r.reasons.join(' ')).toMatch(/£300\/patch/);
   });
+  it('a desirable car at a placeholder price goes to review, not an urgent alert (£123 Z3 seen live)', () => {
+    const r = scoreListing({ ...base, title: '2000 BMW Z3', pricePence: 12_300, distanceMiles: 25, distanceBasis: 'town', year: 2000 });
+    expect(r.route).toBe('review');
+    expect(r.reasons.join(' ')).toMatch(/placeholder/);
+    expect(scoreListing({ ...base, title: 'Mazda MX-5', pricePence: 123_400, distanceMiles: 8, distanceBasis: 'town' }).route).toBe('review');
+    expect(scoreListing({ ...base, title: 'Mazda MX-5', pricePence: 20_000, distanceMiles: 8, distanceBasis: 'town' }).route).toBe('urgent');
+  });
   it('a missing price is a review candidate, never auto-rejected', () => {
     expect(scoreListing({ ...base, title: 'Nissan Micra', distanceMiles: 10, distanceBasis: 'town' }).route).toBe('review');
   });

@@ -35,7 +35,7 @@ export const LimitsSchema = z.object({
   maxSearchesPerRun: z.number().int().min(1).max(10),
   /** Result cards read per search. */
   maxItemsPerSearch: z.number().int().min(5).max(200),
-  /** Item pages opened per run, for new adverts only, to read the description and "Listed … ago". 0 disables. */
+  /** Item pages opened per run, for new URGENT adverts only (after their email), to read the description and "Listed … ago". 0 disables. Each costs ~25 s of container time. */
   maxDetailPagesPerRun: z.number().int().min(0).max(15),
   /** Pause between page loads, to keep the pattern human-paced. */
   pageDelayMs: z.number().int().min(1000).max(30_000),
@@ -86,7 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   limits: {
     maxSearchesPerRun: 2,
     maxItemsPerSearch: 40,
-    maxDetailPagesPerRun: 3,
+    maxDetailPagesPerRun: 1,
     pageDelayMs: 4000,
     runDeadlineMs: 4 * 60_000,
     navTimeoutMs: 30_000,
