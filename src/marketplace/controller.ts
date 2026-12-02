@@ -701,8 +701,8 @@ export class MarketplaceController extends DurableObject<MarketEnv> {
           await this.sendRunUrgent(run);
         }
 
-        // 3. Enrich a few new adverts from their item pages, best first, then re-score (may add a second, later alert).
-        const candidates = plan.items.filter((i) => i.kind === 'new' && !i.listing.baseline && i.listing.route !== 'low').sort((a, b) => (b.listing.score ?? 0) - (a.listing.score ?? 0)).slice(0, L.maxDetailPagesPerRun);
+        // 3. Enrich the best new urgent advert(s) from their item pages (description, "Listed … ago"). Capped: each page costs ~25 s.
+        const candidates = plan.items.filter((i) => i.kind === 'new' && !i.listing.baseline && i.listing.route === 'urgent').sort((a, b) => (b.listing.score ?? 0) - (a.listing.score ?? 0)).slice(0, L.maxDetailPagesPerRun);
         if (candidates.length && !aborted) {
           const td = Date.now();
           const det = await this.expectJson<{ aborted: string | null; items: Array<{ href: string; ok: boolean; lines: string[] }> }>(

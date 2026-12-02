@@ -26,6 +26,10 @@ describe('parseCard', () => {
     expect(parseCard(card('/marketplace/item/222222222/', '£650£750', 'Honda Civic', 'Peterborough'))).toMatchObject({ pricePence: 65_000, shownPreviousPence: 75_000 });
     expect(parseCard(card('/marketplace/item/222222223/', '£1,200 £1,450', 'Toyota MR2', 'Ely'))).toMatchObject({ pricePence: 120_000, shownPreviousPence: 145_000 });
   });
+  it('reads a struck-through original price on its own line (seen live 2026-12-02)', () => {
+    const c = parseCard(card('/marketplace/item/222222224/', '£900', '£1,500', '1985 Honda Prelude', 'Peterborough'))!;
+    expect(c).toMatchObject({ pricePence: 90_000, shownPreviousPence: 150_000, title: '1985 Honda Prelude', location: 'Peterborough', year: 1985 });
+  });
   it('handles free, km and missing fields without guessing', () => {
     expect(parseCard(card('/marketplace/item/333333333/', 'Free', 'Spares car'))).toMatchObject({ free: true, pricePence: 0, location: null, year: null });
     expect(parseMileage('160 km')).toBe(99);
