@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { londonTime } from '../ops/schedule';
 import { classifyBorderline, freshBudget, type AiBudgetState, type AiRunner } from './classify';
+import { parseCookieImport } from './cookies';
 import { DEFAULT_SETTINGS, SearchesSchema, mergeSettings, withDefaults, type Settings } from './config';
 import { INSTANCE_SPECS, monthToDateOverBudget, projectMonthly, sumUsage, type Projection } from './cost';
 import { canMarkMissing, planIngest, type Observation, type StoredMarketListing } from './ingest';
@@ -342,6 +343,25 @@ export class MarketplaceController extends DurableObject<MarketEnv> {
   }
 
   /** Forward one remote input event during login. The content is never logged or stored. */
+  /** Import the owner's Facebook session cookies during login. Never stored, logged or returned. */
+  async loginImportCookies(raw: unknown): Promise<{ ok: boolean; code?: string; imported?: number; state?: string }> {
+    if (this.st.phase !== 'login_awaiting') return { ok: false, code: 'NOT_LOGGING_IN' };
+    if (!this.container.running) return { ok: false, code: 'CONTAINER_NOT_RUNNING' };
+    const parsed = parseCookieImport((raw as { cookies?: unknown } | null)?.cookies);
+    if (!parsed.ok) return { ok: false, code: `IMPORT_${parsed.error}` };
+    try {
+      const res = await this.call('/session/import-cookies', { method: 'POST', body: JSON.stringify({ cookies: parsed.cookies }) }, 60_000);
+      const body = (await res.json().catch(() => ({}))) as { imported?: number; state?: FbState; reason?: string };
+      if (!res.ok) return { ok: false, code: `IMPORT_${(body.reason ?? String(res.status)).toUpperCase()}` };
+      if (body.state) this.st = { ...this.st, lastProbe: { state: body.state, signals: null } };
+      await this.save();
+      this.log('info', 'session_imported', { count: body.imported ?? 0, state: body.state ?? null });
+      return { ok: true, imported: body.imported ?? 0, state: body.state ?? 'unknown' };
+    } catch {
+      return { ok: false, code: 'IMPORT_FAILED' };
+    }
+  }
+
   async loginInput(raw: unknown): Promise<{ ok: boolean; code?: string }> {
     if (this.st.phase !== 'login_awaiting') return { ok: false, code: 'NOT_LOGGING_IN' };
     if (!this.container.running) return { ok: false, code: 'CONTAINER_NOT_RUNNING' };

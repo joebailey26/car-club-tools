@@ -41,6 +41,10 @@ export const MARKET_ADMIN_PAGE = /* html */ `<!doctype html>
 <div class="row"><button id="loginStart" class="primary">Start login</button><button id="loginDone">Complete login</button><button id="restore">Run restore test</button></div>
 <div class="row"><input id="typeText" type="password" autocomplete="off" placeholder="text to type (sent once, then cleared)" size="34"><button id="typeBtn">Type</button>
 <button data-key="Enter">Enter</button><button data-key="Tab">Tab</button><button data-key="Backspace">Backspace</button><button data-key="Escape">Esc</button></div>
+<details><summary>Sign-in blocked (e.g. Facebook insists on Google)? Import your session instead</summary>
+<p class="muted">Sign in to Facebook in your own browser. Open DevTools → Network, reload facebook.com, click the first request, and copy the whole <code>cookie:</code> request header value (or paste a Cookie-Editor JSON export). It goes straight to the collector's browser and is never stored or logged. Only facebook.com cookies are used.</p>
+<div class="row"><textarea id="cookieText" rows="3" cols="60" autocomplete="off" spellcheck="false" placeholder="c_user=…; xs=…; datr=…   or   [ {&quot;name&quot;:&quot;c_user&quot;, …} ]"></textarea></div>
+<div class="row"><button id="importBtn">Import session</button></div></details>
 <img id="screen" alt="Login screen" width="1280" height="900"></section>
 
 <section><h2>Collect</h2>
@@ -87,6 +91,7 @@ $('screen').addEventListener('click', async (e) => {
   const x = Math.round((e.clientX - rect.left) * 1280 / rect.width), y = Math.round((e.clientY - rect.top) * 900 / rect.height);
   await api('POST', '/admin/api/login/input', { type: 'click', x, y }); setTimeout(shot, 600);
 });
+$('importBtn').onclick = async () => { const t = $('cookieText').value; $('cookieText').value = ''; if (!t.trim()) return; out(await api('POST', '/admin/api/login/import-cookies', { cookies: t })); status(); };
 $('typeBtn').onclick = async () => { const t = $('typeText').value; $('typeText').value = ''; if (t) await api('POST', '/admin/api/login/input', { type: 'type', text: t }); setTimeout(shot, 600); };
 document.querySelectorAll('[data-key]').forEach((b) => b.onclick = async () => { await api('POST', '/admin/api/login/input', { type: 'key', key: b.dataset.key }); setTimeout(shot, 600); });
 $('refresh').onclick = status;

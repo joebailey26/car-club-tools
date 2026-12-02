@@ -157,6 +157,36 @@ export class BrowserSession {
    * Remote input for the owner's own interactive sign-in. Typed text is never
    * logged or stored; only the event type is. Refused once authenticated.
    */
+  /**
+   * Owner's one-off session import: Facebook cookies from their own signed-in
+   * browser, set on this profile, then Marketplace is reloaded. Values are
+   * never logged; only the count is. Facebook domains only.
+   */
+  async importCookies(raw: unknown): Promise<{ ok: true; imported: number; state: FbState } | { refused: string }> {
+    if (!this.running || !this.page) return { refused: 'not_running' };
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > 60) return { refused: 'bad_cookies' };
+    const cookies = (raw as Array<Record<string, unknown>>).filter(
+      (c) => typeof c.name === 'string' && typeof c.value === 'string' && typeof c.domain === 'string' && /^\.?(www\.|m\.)?facebook\.com$/i.test(c.domain),
+    );
+    if (!cookies.length) return { refused: 'no_facebook_cookies' };
+    await this.page.setCookie(
+      ...cookies.map((c) => ({
+        name: c.name as string,
+        value: c.value as string,
+        domain: c.domain as string,
+        path: typeof c.path === 'string' ? c.path : '/',
+        expires: typeof c.expires === 'number' ? c.expires : -1,
+        httpOnly: c.httpOnly === true,
+        secure: c.secure !== false,
+        sameSite: (c.sameSite === 'Strict' || c.sameSite === 'Lax' ? c.sameSite : 'None') as 'Strict' | 'Lax' | 'None',
+      })),
+    );
+    await this.page.goto(MARKETPLACE_URL, { waitUntil: 'domcontentloaded' });
+    const probe = await this.waitForSettled(20_000);
+    log('info', 'cookies_imported', { count: cookies.length, state: probe.state });
+    return { ok: true, imported: cookies.length, state: probe.state };
+  }
+
   async input(ev: unknown): Promise<{ ok: true } | { refused: string }> {
     if (!this.running || !this.page) return { refused: 'not_running' };
     const p = await this.status();

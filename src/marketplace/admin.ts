@@ -49,6 +49,12 @@ export async function handleMarketAdmin(request: Request, env: MarketEnv): Promi
       if (!shot.ok) return json({ error: shot.code }, 409);
       return new Response(shot.jpeg, { headers: { ...SECURITY_HEADERS, 'content-type': 'image/jpeg' } });
     }
+    case 'POST /admin/api/login/import-cookies': {
+      const body = await readJson(request);
+      if (body === undefined) return json({ error: 'INVALID_JSON' }, 400);
+      const r = await c.loginImportCookies(body);
+      return json(r, r.ok ? 200 : 409);
+    }
     case 'POST /admin/api/login/input': {
       const body = await readJson(request);
       if (body === undefined) return json({ error: 'INVALID_JSON' }, 400);

@@ -106,6 +106,12 @@ const server = createServer((req, res) => {
         res.end(shot);
         return;
       }
+      case 'POST /session/import-cookies': {
+        const body = await readJson(req, 48 * 1024);
+        if (!body) return json(res, 400, { error: 'invalid_body' });
+        const r = await serial(() => session.importCookies(body.cookies));
+        return 'refused' in r ? json(res, 409, { error: 'import_refused', reason: r.refused }) : json(res, 200, r);
+      }
       case 'POST /session/input': {
         const body = await readJson(req, 4096);
         if (!body) return json(res, 400, { error: 'invalid_body' });
