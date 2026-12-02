@@ -1,6 +1,8 @@
 # Marketplace car-lead collector
 
-Status: **built, not deployed, and not enabled.** This is the implementation for [issue #4](https://github.com/joebailey26/whatsapp-car-club-digest/issues/4). It finds fresh Facebook Marketplace car adverts near Ramsey and emails you the promising ones quickly. Nothing contacts Facebook until you deploy it, sign in yourself, and run the gate tests below. Hourly collection stays off until you switch it on with an explicit risk acknowledgement, and only after measured runs show it fits the £0 budget.
+Status: **live since 2026-12-02 13:09 UTC** (hourly, `basic`, image 0.1.2; risk acknowledged by the owner).
+
+Originally: **built, not deployed, and not enabled.** This is the implementation for [issue #4](https://github.com/joebailey26/whatsapp-car-club-digest/issues/4). It finds fresh Facebook Marketplace car adverts near Ramsey and emails you the promising ones quickly. Nothing contacts Facebook until you deploy it, sign in yourself, and run the gate tests below. Hourly collection stays off until you switch it on with an explicit risk acknowledgement, and only after measured runs show it fits the £0 budget.
 
 > **"First discovered" is not "originally posted".** `first_seen_at` is when the collector first saw an advert. Marketplace results are not newest-first and the collector only looks once an hour, so an advert may be hours old when it's found. The posting time is recorded only when the item page shows it ("Listed 2 hours ago"), stored exactly as written, and never inferred.
 
@@ -152,8 +154,10 @@ Restore tests and login sessions are not counted in the projection. They are occ
 
 | Date | Test | Result |
 |---|---|---|
-| | Restore test 1 | |
-| | Restore test 2 | |
-| | Dry run: cards read per search, `NO_RESULTS`? | |
-| | Dry run: billable s, CPU s, peak memory on `basic` | |
-| | Visibility lag: "Listed X ago" vs first seen | |
+| 2026-12-02 | Sign-in | The account must confirm through Google, which refuses automated browsers. Passkeys disabled in the image (0.1.1); signed in via the one-off session import (0.1.2) |
+| 2026-12-02 | Restore test 1 | Pass, 45 s, container stopped, generation 0 → 1 |
+| 2026-12-02 | Restore test 2 | Pass, 35 s, container stopped, generation 1 → 2 |
+| 2026-12-02 | Dry runs ×3: cards read | 24 per run from the Ramsey search; price, title, year and location parsed. Includes motorbikes (vehicles category) |
+| 2026-12-02 | Dry runs ×3: cost on `basic` | 56 / 61 / 73 s billable, 18.6 / 19.8 / 23.0 CPU s, memory peak = 1 GiB limit (cgroup incl. page cache; no failures). Hourly projection 73% of the CPU allowance (CPU is the binding limit), £0 incremental, max ~78 s per run |
+| 2026-12-02 | Live baseline run | ok, 24 listings stored as baseline, 0 emails |
+| | Visibility lag: "Listed X ago" vs first seen | Pending: needs new adverts after the baseline |
