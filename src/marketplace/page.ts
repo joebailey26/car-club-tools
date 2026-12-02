@@ -69,7 +69,13 @@ async function status() {
   $('screen').style.display = logging ? 'block' : 'none';
   if (logging && !shotTimer) shotTimer = setInterval(shot, 2500);
   if (!logging && shotTimer) { clearInterval(shotTimer); shotTimer = null; }
+  // Keep checking while something is starting or running (container boot takes ~30-60 s).
+  const busy = s.phase !== 'idle' || s.pendingOp || s.runningOp;
+  clearTimeout(statusTimer);
+  if (busy) statusTimer = setTimeout(status, 4000);
+  if (logging) shot();
 }
+let statusTimer = null;
 async function shot() {
   const r = await fetch('/admin/api/login/screen');
   if (!r.ok) return;
@@ -85,11 +91,11 @@ $('typeBtn').onclick = async () => { const t = $('typeText').value; $('typeText'
 document.querySelectorAll('[data-key]').forEach((b) => b.onclick = async () => { await api('POST', '/admin/api/login/input', { type: 'key', key: b.dataset.key }); setTimeout(shot, 600); });
 $('refresh').onclick = status;
 $('abort').onclick = async () => { out(await api('POST', '/admin/api/abort')); status(); };
-$('loginStart').onclick = async () => { out(await api('POST', '/admin/api/login/start')); setTimeout(status, 4000); };
-$('loginDone').onclick = async () => { out(await api('POST', '/admin/api/login/complete')); setTimeout(status, 4000); };
-$('restore').onclick = async () => { out(await api('POST', '/admin/api/test/restore')); };
-$('dry').onclick = async () => out(await api('POST', '/admin/api/collect', { dryRun: true }));
-$('collect').onclick = async () => out(await api('POST', '/admin/api/collect', {}));
+$('loginStart').onclick = async () => { out(await api('POST', '/admin/api/login/start')); status(); };
+$('loginDone').onclick = async () => { out(await api('POST', '/admin/api/login/complete')); status(); };
+$('restore').onclick = async () => { out(await api('POST', '/admin/api/test/restore')); status(); };
+$('dry').onclick = async () => { out(await api('POST', '/admin/api/collect', { dryRun: true })); status(); };
+$('collect').onclick = async () => { out(await api('POST', '/admin/api/collect', {})); status(); };
 $('roundupDry').onclick = async () => out(await api('POST', '/admin/api/roundup', { dryRun: true }));
 $('schedOn').onclick = async () => out(await api('PUT', '/admin/api/schedule', { enabled: true, acknowledgeRisk: $('ack').checked }));
 $('schedOff').onclick = async () => out(await api('PUT', '/admin/api/schedule', { enabled: false }));
