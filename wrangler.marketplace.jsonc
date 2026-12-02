@@ -56,7 +56,7 @@
     // Cloudflare Access: this Worker needs its OWN Access application (Worker → Access tab).
     // Admin fails closed (503 ACCESS_NOT_CONFIGURED) until ACCESS_AUD is set.
     "ACCESS_TEAM_DOMAIN": "galexia.cloudflareaccess.com",
-    "ACCESS_AUD": "",
+    "ACCESS_AUD": "fe769cf2a5ae0ee41c29e3b60846aaa39745bb6a06139efa072d5a25c448a21f",
     "ADMIN_EMAILS": "joe@joebailey.xyz",
 
     "ALERT_FROM": "digest@joebailey.xyz",
