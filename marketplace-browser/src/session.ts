@@ -97,6 +97,7 @@ export class BrowserSession {
     const pages = await this.browser.pages();
     this.page = pages[0] ?? (await this.browser.newPage());
     this.page.setDefaultNavigationTimeout(this.cfg.navigationTimeoutMs);
+    await this.page.evaluateOnNewDocument(DISABLE_PASSKEYS);
     await this.page.goto(isAllowedUrl(url) ? url : MARKETPLACE_URL, { waitUntil: 'domcontentloaded' });
     log('info', 'browser_started', { duration_ms: Date.now() - t0 });
     return this.status();
@@ -337,6 +338,30 @@ export class BrowserSession {
     if (stale.length) log('info', 'cleared_singleton_locks', { count: stale.length });
   }
 }
+
+/**
+ * The container has no passkey (no platform authenticator, no phone), so a
+ * passkey prompt can never complete and Chromium's native WebAuthn dialog
+ * blocks Facebook's "Try another way" (seen 2026-12-02). Present WebAuthn as
+ * unsupported, like an older browser, so sites fall back to password or a
+ * code. This removes a feature; it does not disguise automation.
+ */
+const DISABLE_PASSKEYS = (): void => {
+  const deny = (): Promise<never> => Promise.reject(new DOMException('Passkeys are not available in this browser', 'NotAllowedError'));
+  try {
+    Object.defineProperty(window, 'PublicKeyCredential', { value: undefined, configurable: true, writable: true });
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (navigator.credentials) {
+      Object.defineProperty(navigator.credentials, 'get', { value: deny, configurable: true });
+      Object.defineProperty(navigator.credentials, 'create', { value: deny, configurable: true });
+    }
+  } catch {
+    /* ignore */
+  }
+};
 
 function onRequest(req: HTTPRequest): void {
   const t = req.resourceType();

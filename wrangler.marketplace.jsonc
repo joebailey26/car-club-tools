@@ -48,7 +48,7 @@
 
   "vars": {
     // Must equal marketplace-browser/package.json "version". Bump both together.
-    "MARKET_IMAGE_VERSION": "0.1.0",
+    "MARKET_IMAGE_VERSION": "0.1.1",
     // Lean first: basic = 1/4 vCPU, 1 GiB, 4 GB. Memory bills on provisioned size, so this
     // is what keeps hourly runs inside the shared free allowance. Measure before changing.
     "MARKET_CONTAINER_INSTANCE": "basic",
