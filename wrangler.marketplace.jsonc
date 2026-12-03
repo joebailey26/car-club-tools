@@ -14,7 +14,8 @@
   // One hourly tick. It does nothing until collection is switched on in Durable Object
   // storage (PUT /admin/api/schedule with acknowledgeRisk), and also drives the daily
   // roundup and the 06:00 UK watchdog. Minute 7 avoids the top-of-the-hour rush.
-  "triggers": { "crons": ["7 * * * *"] },
+  // DISABLED 2026-12-03: Facebook flagged the automation. Restore ["7 * * * *"] to re-enable.
+  "triggers": { "crons": [] },
 
   "containers": [
     {
