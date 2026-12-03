@@ -151,6 +151,7 @@ describe('snapshots', () => {
   it('re-snapshots at most every N hours', () => {
     expect(shouldResnapshot(snap, 3 * 3_600_000, 24)).toBe(false);
     expect(shouldResnapshot(snap, 25 * 3_600_000, 24)).toBe(true);
+    expect(shouldResnapshot(snap, 59 * 60_000, 0)).toBe(true); // 0 = every run
   });
 });
 

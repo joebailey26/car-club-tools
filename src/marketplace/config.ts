@@ -45,8 +45,11 @@ export const LimitsSchema = z.object({
   navTimeoutMs: z.number().int().min(5_000).max(60_000),
   /** Consecutive failed runs before the schedule pauses itself. */
   circuitBreakerFailures: z.number().int().min(1).max(10),
-  /** Re-snapshot the browser profile at most this often (hours). Cookies refresh slowly; a snapshot per run is unnecessary. */
-  resnapshotEveryHours: z.number().int().min(1).max(24 * 7),
+  /**
+   * Re-snapshot the browser profile at most this often (hours); 0 = after every successful run.
+   * Facebook refreshes cookies on each visit; restoring an hours-old copy every run preceded a logout on 2026-12-02.
+   */
+  resnapshotEveryHours: z.number().int().min(0).max(24 * 7),
   /** A listing not seen in this many hours (after complete runs) is marked missing. */
   missingAfterHours: z.number().int().min(6).max(24 * 30),
   /** Listings unseen for this many days are deleted (with history), unless marked interested. */
@@ -91,7 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
     runDeadlineMs: 4 * 60_000,
     navTimeoutMs: 30_000,
     circuitBreakerFailures: 3,
-    resnapshotEveryHours: 24,
+    resnapshotEveryHours: 0,
     missingAfterHours: 72,
     retentionDays: 90,
   },
