@@ -1,19 +1,21 @@
-# WhatsApp Car Club Digest
+# Car Club Tools
 
-A weekly email digest of selected WhatsApp car club groups, running entirely on Cloudflare. It lets you mute busy groups without missing meets, changes, cancellations, anything you need to reply to, or cars and parts members are selling.
+Two Cloudflare Workers that help me keep up with car club chats and find cars for sale.
 
-**Status: live.** The weekly schedule was switched on 2026-11-24, and the first scheduled run is Sunday 29 Nov 2026. Every Sunday at 09:00 UK time it:
-1. restores a linked WhatsApp Web session;
-2. exports the configured groups with WhatsApp's own *Export chat*;
-3. parses and deduplicates the messages;
-4. extracts events and sale listings with Workers AI;
-5. emails a digest.
+- **WhatsApp Car Club Digest** sends a weekly email with upcoming meets, changes, cancellations, things I need to reply to, and cars and parts members are selling.
+- **Facebook Marketplace Alerts** checks saved searches hourly. Promising cars trigger an immediate email, and borderline listings go into a daily roundup for review.
 
-Failures send an alert email. Phases 1–5 have passed their gates. Phase 6's gate (two scheduled runs without help) completes after the runs on 29 Nov and 6 Dec ([results](docs/phase6-results.md)).
+Each Worker has its own browser container, saved session, and schedule. They share a D1 database and use separate tables.
+
+## Facebook Marketplace Alerts
+
+The collector is live. It tracks new listings and price drops, explains how each listing scored, and links to a private review page where I can mark listings as interested or pass. See the [Marketplace guide](docs/marketplace.md) for setup, scoring, account risks, and the runbook.
+
+## WhatsApp Car Club Digest
+
+The digest runs every Sunday at 09:00 UK time. It restores a linked WhatsApp Web session, exports the configured groups, parses and deduplicates the messages, extracts events and sale listings with Workers AI, and emails the digest. Failures send an alert email. See the [scheduled-run results](docs/phase6-results.md) for delivery checks.
 
 > **Account risk.** WhatsApp does not authorise arbitrary browser automation. Even once a week, automating WhatsApp Web could breach its terms or get the account restricted. Use only your own linked account, and stop at the first warning. Group members' messages are personal data, so tell the groups that a digest is being produced.
-
-> **Marketplace car leads (separate, not enabled).** The repo also contains an hourly Facebook Marketplace collector with fast email alerts, built as a separate Worker (`car-marketplace-alerts`) with its own container, snapshot and schedule. It shares only the D1 database (separate `market_*` tables) and never affects the WhatsApp digest. It is off until deployed, signed in, measured and approved: see [docs/marketplace.md](docs/marketplace.md).
 
 ## How it works
 
