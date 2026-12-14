@@ -39,21 +39,36 @@ export async function loadListingData(
   return { listings, changes };
 }
 
-/** D1 queries feeding the digest model. Undated events are included only if touched in the last 30 days. */
+/** D1 queries feeding the digest model. A null cutoff retains the manual history view. */
 export async function loadDigestData(
   db: D1Database,
   today: string,
+  since: string | null,
   groupNames: ReadonlyMap<string, string>,
 ): Promise<{ events: DigestEvent[]; revisions: DigestRevision[]; provenance: Provenance[] }> {
   const undatedSince = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86_400_000).toISOString();
+  // Processing timestamps alone can make reanalysed old messages look new.
+  const condition = since === null
+    ? '(event_date >= ? OR (event_date IS NULL AND updated_at >= ?))'
+    : `(event_date >= ? OR event_date IS NULL)
+       AND (
+         (created_at > ? AND EXISTS (
+           SELECT 1 FROM event_sources es JOIN messages_seen m ON m.id = es.message_id
+           WHERE es.event_id = events.id AND m.ts > ?
+         ))
+         OR EXISTS (
+           SELECT 1 FROM event_revisions r JOIN messages_seen m ON m.id = r.message_id
+           WHERE r.event_id = events.id AND r.changed_at > ? AND m.ts > ?
+         )
+       )`;
   const ev = await db
     .prepare(
       `SELECT id, title, event_date, start_time, location, meeting_point, status, rsvp_required, rsvp_deadline, needs_review, created_at, updated_at
        FROM events
-       WHERE (event_date IS NOT NULL AND event_date >= ?) OR (event_date IS NULL AND updated_at >= ?)
+       WHERE ${condition}
        ORDER BY event_date LIMIT 300`,
     )
-    .bind(today, undatedSince)
+    .bind(today, ...(since === null ? [undatedSince] : [since, since, since, since]))
     .all<{
       id: string;
       title: string;
