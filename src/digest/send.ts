@@ -56,11 +56,13 @@ export async function previousDigestAt(db: D1Database, excludeId: string): Promi
 /** `allHistory`: ignore the previous digest and include everything still stored (events and listings). */
 export async function generate(deps: DigestDeps, key: string, allHistory = false): Promise<{ model: DigestModel; rendered: RenderedDigest; r2Key: string; periodFrom: string | null }> {
   const generatedAt = deps.now.toISOString();
-  const periodFrom = allHistory ? null : await previousDigestAt(deps.db, key);
+  const weekAgo = new Date(deps.now.getTime() - 7 * 86_400_000).toISOString();
+  const previous = allHistory ? null : await previousDigestAt(deps.db, key);
+  const periodFrom = allHistory ? null : previous && previous > weekAgo ? previous : weekAgo;
   const enabled = deps.groups.filter((g) => g.enabled);
   const names = new Map(deps.groups.map((g) => [g.id, g.name] as const));
-  const data = await loadDigestData(deps.db, ukDate(generatedAt), names);
-  const salesSince = allHistory ? '1970-01-01T00:00:00.000Z' : (periodFrom ?? new Date(deps.now.getTime() - 7 * 86_400_000).toISOString());
+  const data = await loadDigestData(deps.db, ukDate(generatedAt), periodFrom, names);
+  const salesSince = periodFrom ?? '1970-01-01T00:00:00.000Z';
   const sales = await loadListingData(deps.db, salesSince, names);
   const model = buildDigest({ id: key, generatedAt, periodFrom, ...data, coverage: coverageFor(enabled, deps.runs, periodFrom), listings: sales.listings, listingChanges: sales.changes, salesSince });
   const rendered = renderDigest(model);
